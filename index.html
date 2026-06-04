@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Interactive Maltese Cross Tube - Corrected EHT Connections</title>
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #20293b, #070a10 72%);
+    color: #f4f7ff;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+
+  .container {
+    width: min(1240px, 100%);
+    background: rgba(255, 255, 255, 0.065);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(10px);
+  }
+
+  h1 {
+    text-align: center;
+    margin: 0 0 8px;
+    font-size: clamp(26px, 4vw, 42px);
+  }
+
+  .subtitle {
+    text-align: center;
+    color: #c5d0e8;
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+
+  .main-layout {
+    display: grid;
+    grid-template-columns: 1.45fr 0.8fr;
+    gap: 22px;
+  }
+
+  @media (max-width: 900px) {
+    .main-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .simulation-panel,
+  .control-panel {
+    background: rgba(0, 0, 0, 0.30);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 20px;
+    padding: 20px;
+  }
+
+  .apparatus-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1080 / 650;
+    border-radius: 18px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 17% 49%, rgba(110, 255, 108, calc(var(--screenGlow) * 0.25)), transparent 25%),
+      radial-gradient(circle at 78% 53%, rgba(255, 188, 47, calc(var(--filamentGlow) * 0.20)), transparent 15%),
+      linear-gradient(135deg, rgba(255,255,255,0.05), rgba(0,0,0,0.12));
+    border: 2px solid rgba(184, 216, 255, 0.18);
+  }
+
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .wire {
+    fill: none;
+    stroke: #e9eefb;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .wire-thin {
+    fill: none;
+    stroke: #e9eefb;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .terminal {
+    fill: #05070b;
+    stroke: #e9eefb;
+    stroke-width: 4;
+  }
+
+  .glass-outline {
+    fill: rgba(180, 225, 255, 0.035);
+    stroke: rgba(222, 241, 255, 0.82);
+    stroke-width: 5;
+    stroke-dasharray: 16 13;
+    filter: drop-shadow(0 0 8px rgba(160, 215, 255, 0.20));
+  }
+
+  .screen-line {
+    fill: none;
+    stroke: rgba(230, 245, 255, 0.92);
+    stroke-width: 6;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 calc(5px + 38px * var(--screenGlow)) rgba(101, 255, 102, var(--screenGlow)));
+  }
+
+  .screen-fill {
+    fill: rgba(94, 255, 93, calc(var(--screenGlow) * 0.42));
+    filter: drop-shadow(0 0 calc(8px + 45px * var(--screenGlow)) rgba(97, 255, 105, var(--screenGlow)));
+    opacity: calc(0.08 + var(--screenGlow));
+  }
+
+  .maltese-cross {
+    fill: #05070a;
+    stroke: rgba(245, 249, 255, 0.88);
+    stroke-width: 4;
+    filter: drop-shadow(0 0 7px rgba(0, 0, 0, 0.9));
+  }
+
+  .cross-shadow {
+    fill: rgba(2, 20, 4, calc(var(--screenGlow) * 0.86));
+    opacity: var(--screenGlow);
+    filter: blur(0.35px);
+  }
+
+  .yellow-shadow {
+    fill: rgba(255, 196, 39, calc(var(--yellowShadow) * 0.55));
+    stroke: rgba(255, 217, 80, calc(var(--yellowShadow) * 0.55));
+    stroke-width: 2;
+    filter: blur(5px) drop-shadow(0 0 24px rgba(255, 178, 29, var(--yellowShadow)));
+    opacity: var(--yellowShadow);
+    animation: softMove 1.7s linear infinite;
+  }
+
+  @keyframes softMove {
+    0% { transform: translateX(-5px); }
+    50% { transform: translateX(7px); }
+    100% { transform: translateX(-5px); }
+  }
+
+  .electron-beam {
+    stroke: rgba(120, 255, 122, var(--beamPower));
+    stroke-width: 8;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 calc(10px + 45px * var(--beamPower)) rgba(100, 255, 110, var(--beamPower)));
+    opacity: var(--beamPower);
+  }
+
+  .beam-particle {
+    fill: rgba(150, 255, 151, var(--beamPower));
+    opacity: var(--beamPower);
+    filter: drop-shadow(0 0 10px rgba(140, 255, 141, var(--beamPower)));
+  }
+
+  .particle-one {
+    animation: particleMove 1.15s linear infinite;
+  }
+
+  .particle-two {
+    animation: particleMove 1.15s linear infinite;
+    animation-delay: 0.45s;
+  }
+
+  @keyframes particleMove {
+    0% { transform: translateX(0); opacity: 0; }
+    25% { opacity: var(--beamPower); }
+    80% { opacity: var(--beamPower); }
+    100% { transform: translateX(-600px); opacity: 0; }
+  }
+
+  .electrode {
+    fill: #0d111a;
+    stroke: #e9eefb;
+    stroke-width: 5;
+  }
+
+  .anode-cylinder {
+    fill: rgba(13, 17, 26, 0.45);
+    stroke: #e9eefb;
+    stroke-width: 5;
+  }
+
+  .anode-inner {
+    fill: rgba(10, 14, 22, 0.85);
+    stroke: rgba(232, 238, 255, 0.9);
+    stroke-width: 4;
+  }
+
+  .filament-body {
+    fill: rgba(255, 255, 255, 0.92);
+    stroke: #05070b;
+    stroke-width: 5;
+  }
+
+  .filament-coil {
+    fill: none;
+    stroke: rgba(255, 207, 83, calc(0.25 + var(--filamentGlow)));
+    stroke-width: 7;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 calc(5px + 38px * var(--filamentGlow)) rgba(255, 180, 36, var(--filamentGlow)));
+  }
+
+  .filament-glow {
+    fill: rgba(255, 181, 37, calc(var(--filamentGlow) * 0.42));
+    filter: blur(12px) drop-shadow(0 0 38px rgba(255, 176, 33, var(--filamentGlow)));
+    opacity: var(--filamentGlow);
+  }
+
+  .supply-box {
+    fill: rgba(255, 255, 255, 0.94);
+    stroke: #05070b;
+    stroke-width: 5;
+  }
+
+  .supply-text,
+  .black-text {
+    fill: #05070b;
+    font-weight: 800;
+  }
+
+  .supply-text {
+    font-size: 28px;
+  }
+
+  .black-text {
+    font-size: 22px;
+  }
+
+  .label {
+    font-size: 22px;
+    fill: #eaf0ff;
+    font-weight: 700;
+    paint-order: stroke;
+    stroke: rgba(0, 0, 0, 0.72);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+
+  .small-label {
+    font-size: 18px;
+    fill: #eaf0ff;
+    font-weight: 700;
+    paint-order: stroke;
+    stroke: rgba(0, 0, 0, 0.72);
+    stroke-width: 4px;
+    stroke-linejoin: round;
+  }
+
+  .polarity {
+    font-size: 22px;
+    fill: #fffbdb;
+    font-weight: 800;
+    paint-order: stroke;
+    stroke: rgba(0,0,0,0.85);
+    stroke-width: 4px;
+  }
+
+  .control-group {
+    margin-bottom: 22px;
+    padding: 16px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.065);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+  }
+
+  .control-title {
+    font-weight: bold;
+    margin-bottom: 10px;
+    font-size: 17px;
+  }
+
+  .value-row {
+    display: flex;
+    justify-content: space-between;
+    color: #dce6ff;
+    margin-bottom: 9px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: #94ff9b;
+  }
+
+  .status-box {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 16px;
+    line-height: 1.5;
+    color: #061008;
+    background: #d8ffd9;
+    border-left: 7px solid #54d75a;
+    min-height: 136px;
+  }
+
+  .status-box.warning {
+    background: #fff0ca;
+    border-left-color: #ffbd30;
+    color: #281900;
+  }
+
+  .status-box.off {
+    background: #e3e7f0;
+    border-left-color: #8b95aa;
+    color: #141820;
+  }
+
+  .reset-btn {
+    width: 100%;
+    padding: 13px 16px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #7df089, #50cfff);
+    color: #061018;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+
+  .reset-btn:hover {
+    filter: brightness(1.08);
+  }
+
+  .note {
+    margin-top: 18px;
+    color: #c5d0e8;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .small-indicator {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 7px;
+    background: #8b95aa;
+  }
+
+  .small-indicator.on {
+    background: #72ff7b;
+    box-shadow: 0 0 12px #72ff7b;
+  }
+
+  .small-indicator.heat {
+    background: #ffc145;
+    box-shadow: 0 0 12px #ffc145;
+  }
+
+  .calculation-panel {
+    margin-top: 18px;
+    padding: 18px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .calculation-panel h2 {
+    margin: 0 0 12px;
+    font-size: 22px;
+    color: #f4f7ff;
+  }
+
+  .formula-box {
+    margin: 12px 0;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.25);
+    color: #eaf0ff;
+    line-height: 1.6;
+    border-left: 6px solid #72ff7b;
+  }
+
+  .formula {
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+
+  .energy-value {
+    margin-top: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(114, 255, 123, 0.12);
+    color: #dfffe3;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  .student-answer-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .student-answer-row input {
+    flex: 1;
+    min-width: 230px;
+    padding: 12px 14px;
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.93);
+    color: #071018;
+    font-size: 16px;
+  }
+
+  .student-answer-row button {
+    padding: 12px 18px;
+    border: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #7df089, #50cfff);
+    color: #061018;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .feedback {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    min-height: 46px;
+    line-height: 1.5;
+    font-weight: 700;
+  }
+
+  .feedback.correct {
+    background: rgba(114, 255, 123, 0.18);
+    color: #caffcf;
+    border-left: 6px solid #72ff7b;
+  }
+
+  .feedback.wrong {
+    background: rgba(255, 191, 80, 0.18);
+    color: #fff0ca;
+    border-left: 6px solid #ffbd30;
+  }
+
+  .feedback.neutral {
+    background: rgba(227, 231, 240, 0.13);
+    color: #e3e7f0;
+    border-left: 6px solid #8b95aa;
+  }
+
+  .constant-note {
+    margin-top: 10px;
+    color: #c5d0e8;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  footer.signature {
+    width: min(1240px, 100%);
+    text-align: center;
+    padding: 14px 0 0;
+    color: #c5d0e8;
+    font-size: 14px;
+  }
+
+</style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Interactive Maltese Cross Tube</h1>
+    <p class="subtitle">
+      The E.H.T. supply is connected only to the anode and cathode. The filament uses a completely separate power supply.
+      The anode is shown as a small horizontal empty cylinder so the cathode ray can pass through it.
+    </p>
+
+    <div class="main-layout">
+      <section class="simulation-panel">
+        <div id="apparatusFrame" class="apparatus-frame">
+          <svg viewBox="0 0 1080 650" aria-label="Interactive Maltese Cross tube with corrected EHT and filament connections">
+
+            <!-- Glass tube -->
+            <path class="glass-outline" d="M126 198
+              C210 89, 438 96, 530 242
+              C566 299, 566 359, 530 414
+              C438 556, 210 558, 126 446
+              C92 401, 72 358, 70 319
+              C72 276, 94 236, 126 198 Z" />
+
+            <path class="glass-outline" d="M530 242
+              L825 242
+              C866 242, 887 263, 887 298
+              L887 358
+              C887 392, 866 414, 825 414
+              L530 414" />
+
+            <!-- Screen -->
+            <path class="screen-fill" d="M80 208 C45 246, 32 290, 32 325 C32 364, 47 408, 80 445 Z" />
+            <path class="screen-line" d="M80 208 C45 246, 32 290, 32 325 C32 364, 47 408, 80 445" />
+
+            <!-- Adjustable EHT supply -->
+            <rect class="supply-box" x="670" y="35" width="285" height="132" rx="4" />
+            <text class="supply-text" x="812" y="76" text-anchor="middle">Adjustable</text>
+            <text class="supply-text" x="812" y="111" text-anchor="middle">E.H.T. Supply</text>
+            <text class="black-text" x="812" y="148" text-anchor="middle">0 - 12 kV</text>
+            <circle class="terminal" cx="700" cy="134" r="11" />
+            <circle class="terminal" cx="925" cy="134" r="11" />
+            <text class="black-text" x="700" y="151" text-anchor="middle">+</text>
+            <text class="black-text" x="925" y="151" text-anchor="middle">−</text>
+
+            <!-- EHT wiring: positive terminal to empty cylindrical anode -->
+            <path class="wire" d="M700 134 L615 134 L615 288" />
+            <circle class="terminal" cx="615" cy="134" r="8" />
+
+            <!-- EHT wiring: negative terminal connected directly to cathode only, not to the filament -->
+            <path class="wire" d="M925 134 L1010 134 L1010 230 L780 230 L780 294" />
+            <circle class="terminal" cx="780" cy="230" r="8" />
+
+            <!-- Support wire to Maltese cross -->
+            <path class="wire" d="M238 84 L238 228" />
+            <rect x="215" y="106" width="46" height="76" rx="3" fill="rgba(255,255,255,0.92)" stroke="#05070b" stroke-width="5" />
+            <path class="wire" d="M238 84 L615 84 L615 134" />
+
+            <!-- Maltese cross -->
+            <path class="maltese-cross" d="M238 267
+              L273 243
+              L296 267
+              L272 301
+              L316 301
+              L340 325
+              L316 349
+              L272 349
+              L296 383
+              L273 407
+              L238 383
+              L203 407
+              L180 383
+              L204 349
+              L160 349
+              L136 325
+              L160 301
+              L204 301
+              L180 267
+              L203 243 Z" />
+
+            <!-- Shadow on screen -->
+            <path class="cross-shadow" d="M74 273
+              L92 257
+              L106 273
+              L96 306
+              L122 306
+              L138 325
+              L122 344
+              L96 344
+              L106 377
+              L92 393
+              L74 377
+              L56 393
+              L42 377
+              L52 344
+              L26 344
+              L12 325
+              L26 306
+              L52 306
+              L42 273
+              L56 257 Z" />
+
+            <!-- Yellow glow when filament is on -->
+            <path class="yellow-shadow" d="M850 296
+              C735 272, 610 266, 484 282
+              C388 294, 302 310, 210 325
+              C302 342, 388 360, 484 371
+              C610 388, 735 378, 850 354 Z" />
+
+            <!-- Electron beam -->
+            <line class="electron-beam" x1="813" y1="325" x2="104" y2="325" />
+            <circle class="beam-particle particle-one" cx="800" cy="325" r="8" />
+            <circle class="beam-particle particle-two" cx="742" cy="325" r="8" />
+
+            <!-- Small horizontal empty cylindrical anode connected to positive EHT -->
+            <path class="wire" d="M615 288 L615 307" />
+            <g aria-label="small horizontal empty cylindrical anode">
+              <rect class="anode-cylinder" x="602" y="307" width="106" height="36" rx="18" />
+              <ellipse class="anode-cylinder" cx="602" cy="325" rx="14" ry="18" />
+              <ellipse class="anode-inner" cx="602" cy="325" rx="7" ry="10" />
+              <ellipse class="anode-cylinder" cx="708" cy="325" rx="14" ry="18" />
+              <ellipse class="anode-inner" cx="708" cy="325" rx="7" ry="10" />
+              <line x1="610" y1="325" x2="700" y2="325"
+                    stroke="rgba(232, 238, 255, 0.75)"
+                    stroke-width="3"
+                    stroke-dasharray="9 8"
+                    stroke-linecap="round" />
+            </g>
+            <text class="polarity" x="584" y="286">+</text>
+
+            <!-- Cathode connected to negative EHT, separated from filament -->
+            <rect class="electrode" x="758" y="294" width="42" height="68" rx="5" />
+            <path class="wire" d="M780 294 L780 294" />
+            <text class="polarity" x="802" y="292">−</text>
+
+            <!-- Physical separation gap between cathode and filament -->
+            <path class="wire-thin" d="M758 307 L724 307" />
+            <path class="wire-thin" d="M758 348 L724 348" />
+
+            <!-- Filament, separate from cathode and not connected to EHT -->
+            <ellipse class="filament-glow" cx="872" cy="328" rx="62" ry="75" />
+            <rect class="filament-body" x="850" y="278" width="118" height="100" rx="10" />
+            <path class="filament-coil" d="M880 282
+              C848 297, 848 316, 880 330
+              C912 345, 912 364, 880 376" />
+
+            <!-- Separate filament power supply -->
+            <rect class="supply-box" x="650" y="492" width="315" height="108" rx="4" />
+            <text class="supply-text" x="808" y="532" text-anchor="middle">Filament</text>
+            <text class="supply-text" x="808" y="568" text-anchor="middle">Power Supply</text>
+            <circle class="terminal" cx="682" cy="560" r="10" />
+            <circle class="terminal" cx="940" cy="560" r="10" />
+            <text class="black-text" x="682" y="577" text-anchor="middle">+</text>
+            <text class="black-text" x="940" y="577" text-anchor="middle">−</text>
+            <text class="black-text" x="980" y="532">6.3 V</text>
+            <text class="black-text" x="980" y="566">3 A</text>
+
+            <!-- Filament supply wiring only to the filament -->
+            <path class="wire" d="M682 560 L682 625 L1040 625 L1040 300 L968 300" />
+            <path class="wire" d="M940 560 L1015 560 L1015 356 L968 356" />
+
+            <!-- Labels -->
+            <text class="label" x="42" y="505">Screen</text>
+            <text class="label" x="135" y="563">Maltese Cross</text>
+            <text class="small-label" x="548" y="444">Anode (+)</text>
+            <text class="small-label" x="515" y="474">Horizontal Hollow Anode</text>
+            <text class="small-label" x="728" y="444">Cathode (−)</text>
+            <text class="small-label" x="850" y="444">Filament</text>
+          </svg>
+        </div>
+
+        <p class="note">
+          Learning note: The E.H.T. positive terminal is connected to the anode, and the E.H.T. negative terminal is connected
+          to the cathode only. The filament power supply is separate and is not connected to the E.H.T. circuit.
+        </p>
+
+        <div class="calculation-panel">
+          <h2>Energy and Electron Speed Calculation</h2>
+
+          <div class="formula-box">
+            <div><strong>Electrical potential energy supplied by E.H.T.:</strong></div>
+            <div class="formula">E = eV</div>
+            <div>
+              where <strong>e</strong> = charge of one electron and <strong>V</strong> = E.H.T. voltage in volts.
+            </div>
+          </div>
+
+          <div class="energy-value">
+            E.H.T. Voltage: <strong><span id="ehtVoltageVolts">0</span> V</strong><br>
+            Electrical Potential Energy, E: <strong><span id="energyValue">0.000 × 10⁰</span> J</strong>
+          </div>
+
+          <div class="formula-box">
+            <div><strong>Student task: Calculate the speed of the electron.</strong></div>
+            <div class="formula">v = √(2eV / m)</div>
+            <div>
+              where <strong>m</strong> = mass of one electron.
+            </div>
+          </div>
+
+          <div class="student-answer-row">
+            <input
+              id="speedAnswer"
+              type="number"
+              inputmode="decimal"
+              placeholder="Enter electron speed in m/s, example: 6.50e7"
+            />
+            <button type="button" onclick="checkSpeedAnswer()">Check Answer</button>
+          </div>
+
+          <div id="speedFeedback" class="feedback neutral">
+            Enter your calculated electron speed, then click <strong>Check Answer</strong>.
+          </div>
+
+          <div class="constant-note">
+            Constants used: e = 1.602 × 10⁻¹⁹ C, m = 9.109 × 10⁻³¹ kg.
+            Note: The E.H.T. slider is shown in kV, so the simulation converts it into volts before calculation.
+          </div>
+        </div>
+      </section>
+
+      <section class="control-panel">
+        <div class="control-group">
+          <div class="control-title">
+            <span id="filamentIndicator" class="small-indicator"></span>
+            Filament Voltage
+          </div>
+          <div class="value-row">
+            <span>0 V</span>
+            <strong><span id="filamentValue">0.0</span> V</strong>
+            <span>6.3 V</span>
+          </div>
+          <input id="filamentSlider" type="range" min="0" max="6.3" step="0.1" value="0" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-title">
+            <span id="ehtIndicator" class="small-indicator"></span>
+            E.H.T. Voltage
+          </div>
+          <div class="value-row">
+            <span>0 kV</span>
+            <strong><span id="ehtValue">0.0</span> kV</strong>
+            <span>12 kV</span>
+          </div>
+          <input id="ehtSlider" type="range" min="0" max="12" step="0.1" value="0" />
+        </div>
+
+        <div id="statusBox" class="status-box off">
+          Experiment status will be displayed here.
+        </div>
+
+        <button class="reset-btn" onclick="resetSimulation()">Reset Simulation</button>
+
+        <p class="note">
+          Suggested activity: Increase the E.H.T. first while the filament is off. Then switch on the filament and observe
+          the yellow glow, green fluorescence and Maltese cross shadow.
+        </p>
+      </section>
+    </div>
+  </div>
+
+<script>
+  const filamentSlider = document.getElementById("filamentSlider");
+  const ehtSlider = document.getElementById("ehtSlider");
+  const filamentValue = document.getElementById("filamentValue");
+  const ehtValue = document.getElementById("ehtValue");
+  const apparatusFrame = document.getElementById("apparatusFrame");
+  const statusBox = document.getElementById("statusBox");
+  const filamentIndicator = document.getElementById("filamentIndicator");
+  const ehtIndicator = document.getElementById("ehtIndicator");
+  const ehtVoltageVolts = document.getElementById("ehtVoltageVolts");
+  const energyValue = document.getElementById("energyValue");
+  const speedAnswer = document.getElementById("speedAnswer");
+  const speedFeedback = document.getElementById("speedFeedback");
+
+  const ELECTRON_CHARGE = 1.602e-19; // C
+  const ELECTRON_MASS = 9.109e-31;   // kg
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function toSuperscript(number) {
+    const superscripts = {
+      "-": "⁻",
+      "0": "⁰",
+      "1": "¹",
+      "2": "²",
+      "3": "³",
+      "4": "⁴",
+      "5": "⁵",
+      "6": "⁶",
+      "7": "⁷",
+      "8": "⁸",
+      "9": "⁹"
+    };
+
+    return String(number)
+      .split("")
+      .map(character => superscripts[character] || character)
+      .join("");
+  }
+
+  function formatScientific(value, digits = 3) {
+    if (value === 0) {
+      return "0.000 × 10⁰";
+    }
+
+    const exponent = Math.floor(Math.log10(Math.abs(value)));
+    const mantissa = value / Math.pow(10, exponent);
+    return `${mantissa.toFixed(digits)} × 10${toSuperscript(exponent)}`;
+  }
+
+  function calculateEnergyJoules(ehtInKv) {
+    const voltageInVolts = ehtInKv * 1000;
+    return ELECTRON_CHARGE * voltageInVolts;
+  }
+
+  function calculateElectronSpeed(ehtInKv) {
+    const voltageInVolts = ehtInKv * 1000;
+    if (voltageInVolts <= 0) {
+      return 0;
+    }
+    return Math.sqrt((2 * ELECTRON_CHARGE * voltageInVolts) / ELECTRON_MASS);
+  }
+
+  function updateCalculationDisplay(ehtInKv) {
+    const voltageInVolts = ehtInKv * 1000;
+    const energy = calculateEnergyJoules(ehtInKv);
+
+    ehtVoltageVolts.textContent = voltageInVolts.toLocaleString(undefined, {
+      maximumFractionDigits: 0
+    });
+
+    energyValue.textContent = formatScientific(energy, 3);
+
+    if (speedFeedback.classList.contains("correct") || speedFeedback.classList.contains("wrong")) {
+      speedFeedback.className = "feedback neutral";
+      speedFeedback.innerHTML = `E.H.T. voltage has changed. Please calculate the new electron speed and check again.`;
+      speedAnswer.value = "";
+    }
+  }
+
+  function checkSpeedAnswer() {
+    const eht = parseFloat(ehtSlider.value);
+    const correctSpeed = calculateElectronSpeed(eht);
+    const studentSpeed = parseFloat(speedAnswer.value);
+
+    if (eht <= 0) {
+      speedFeedback.className = "feedback wrong";
+      speedFeedback.innerHTML = `Wrong, try again. Set the E.H.T. voltage above 0 kV before calculating the electron speed.`;
+      return;
+    }
+
+    if (Number.isNaN(studentSpeed) || studentSpeed <= 0) {
+      speedFeedback.className = "feedback wrong";
+      speedFeedback.innerHTML = `Wrong, try again. Please enter a positive numerical answer in m/s.`;
+      return;
+    }
+
+    const tolerance = correctSpeed * 0.03;
+    const difference = Math.abs(studentSpeed - correctSpeed);
+
+    if (difference <= tolerance) {
+      speedFeedback.className = "feedback correct";
+      speedFeedback.innerHTML = `Correct, Well done! The electron speed is approximately <strong>${correctSpeed.toExponential(3)} m/s</strong>.`;
+    } else {
+      speedFeedback.className = "feedback wrong";
+      speedFeedback.innerHTML = `Wrong, try again. The correct answer is approximately <strong>${correctSpeed.toExponential(3)} m/s</strong>.`;
+    }
+  }
+
+  function updateSimulation() {
+    const filament = parseFloat(filamentSlider.value);
+    const eht = parseFloat(ehtSlider.value);
+
+    filamentValue.textContent = filament.toFixed(1);
+    ehtValue.textContent = eht.toFixed(1);
+    updateCalculationDisplay(eht);
+
+    const filamentLevel = filament / 6.3;
+    const ehtLevel = eht / 12;
+
+    const filamentOn = filament > 0.2;
+    const ehtOn = eht > 0.2;
+
+    const filamentGlow = filamentOn ? clamp(filamentLevel, 0.08, 1) : 0;
+    const yellowShadow = filamentOn ? clamp(filamentLevel * 0.95, 0.08, 0.95) : 0;
+
+    const beamPower = filamentOn && ehtOn ? clamp(ehtLevel * (0.35 + filamentLevel * 0.65), 0, 1) : 0;
+    const screenGlow = filamentOn && ehtOn ? clamp(ehtLevel * (0.25 + filamentLevel * 0.75), 0, 1) : 0;
+
+    apparatusFrame.style.setProperty("--filamentGlow", filamentGlow);
+    apparatusFrame.style.setProperty("--yellowShadow", yellowShadow);
+    apparatusFrame.style.setProperty("--beamPower", beamPower);
+    apparatusFrame.style.setProperty("--screenGlow", screenGlow);
+
+    filamentIndicator.className = "small-indicator" + (filamentOn ? " heat" : "");
+    ehtIndicator.className = "small-indicator" + (ehtOn && filamentOn ? " on" : "");
+
+    if (!filamentOn && !ehtOn) {
+      statusBox.className = "status-box off";
+      statusBox.innerHTML = `
+        <strong>Condition:</strong> All voltages are off.<br>
+        The filament is not heated, the cathode does not emit electrons and the fluorescent screen is dark.
+      `;
+    } else if (!filamentOn && ehtOn) {
+      statusBox.className = "status-box warning";
+      statusBox.innerHTML = `
+        <strong>Condition:</strong> E.H.T. is increased but the filament is off.<br>
+        The E.H.T. is connected to the anode and cathode, but the cathode is not heated. Therefore, the fluorescent screen does not become bright.
+      `;
+    } else if (filamentOn && !ehtOn) {
+      statusBox.className = "status-box warning";
+      statusBox.innerHTML = `
+        <strong>Condition:</strong> Only the filament power supply is switched on.<br>
+        The separate filament heats up and produces a moving yellow glow. Increasing filament voltage makes the yellow glow stronger.
+      `;
+    } else {
+      statusBox.className = "status-box";
+      statusBox.innerHTML = `
+        <strong>Condition:</strong> The filament and E.H.T. are switched on.<br>
+        The heated cathode emits electrons. The E.H.T. supply accelerates electrons from cathode to anode. Increasing E.H.T. up to 12 kV makes the green fluorescent screen brighter and the Maltese cross shadow clearer.
+      `;
+    }
+  }
+
+  function resetSimulation() {
+    filamentSlider.value = 0;
+    ehtSlider.value = 0;
+    updateSimulation();
+  }
+
+  filamentSlider.addEventListener("input", updateSimulation);
+  ehtSlider.addEventListener("input", updateSimulation);
+
+  updateSimulation();
+</script>
+
+<footer class="signature">
+  Interactive simulation prepared by: <strong>ALAN KHO THONG PHING</strong>
+</footer>
+
+</body>
+</html>
